@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dreamcatcher — PDF & video grabber
 // @namespace    dreamcatcher
-// @version      2.0.2
+// @version      2.0.3
 // @description  Находит и скачивает PDF, видео, аудио и субтитры, когда на сайте нет кнопки «Скачать». HLS — прямо в браузере, PDF — даже из отрисованных страниц. Alt+Shift+D.
 // @homepageURL  https://github.com/terradesignita/dreamcatcher
 // @updateURL    https://raw.githubusercontent.com/terradesignita/dreamcatcher/main/dreamcatcher.user.js
@@ -454,7 +454,12 @@
         return [
           `${y} -f "${fmt}" --remux-video mkv -o "Downloads/${id}.%(ext)s" -- ${q(url)}`,
           vot(`--outfile=${id}_ru `),
-          `ffmpeg -i "Downloads/${id}.mkv" -i "Downloads/${id}_ru.mp3" -filter_complex "[0:a]volume=0.25[o];[o][1:a]amix=inputs=2:duration=first:normalize=0[a]" -map 0:v -map "[a]" -c:v copy -c:a aac "Downloads/${shellName(safeName(`${title} (перевод)`, 'mkv'))}"`,
+          `ffmpeg -i "Downloads/${id}.mkv" -i "Downloads/${id}_ru.mp3" -filter_complex "[0:a]volume=0.25[o];[o][1:a]amix=inputs=2:duration=first:normalize=0[a]" -map 0:v -map "[a]" -c:v copy -c:a aac "Downloads/${shellName(safeName(`${title} (перевод)`, 'mkv'))}"` +
+          // Промежуточные файлы удаляем, только если склейка прошла: при ошибке скачанное не пропадёт.
+          // Windows PowerShell 5.1 не знает &&, поэтому там — if ($?).
+          (/Windows/i.test(navigator.userAgent)
+            ? `; if ($?) { Remove-Item "Downloads/${id}.mkv","Downloads/${id}_ru.mp3" }`
+            : ` && rm "Downloads/${id}.mkv" "Downloads/${id}_ru.mp3"`),
         ].join('; ');
       }
       default: return `${y} -f "${fmt}" --merge-output-format mkv -P Downloads -- ${q(url)}`;

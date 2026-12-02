@@ -39,6 +39,29 @@ Userscript для Tampermonkey: находит и скачивает PDF, вид
 
 Для нового ролика Яндекс готовит перевод не сразу — если команда пишет, что перевод ещё готовится, повторите её через минуту.
 
+Яндекс переводит **с** английского, китайского, корейского, арабского, французского, итальянского, испанского, немецкого и японского. Казахский как язык оригинала не поддерживается — ответ будет `Yandex couldn't translate video`. Для таких роликов попробуйте режим «Субтитры».
+
+### Сеть BI Group: ошибка CERTIFICATE_VERIFY_FAILED
+
+Корпоративный файрвол проверяет HTTPS и подменяет сертификаты своими. Браузер им доверяет, а yt-dlp — нет. Один раз настройте yt-dlp брать сертификаты из системы.
+
+Windows (PowerShell):
+
+```powershell
+New-Item -Force -ItemType File "$env:APPDATA\yt-dlp\config.txt" -Value "--compat-options no-certifi"
+```
+
+macOS (Терминал), затем откройте новое окно:
+
+```bash
+mkdir -p ~/.config/yt-dlp
+echo "--compat-options no-certifi" >> ~/.config/yt-dlp/config
+security find-certificate -a -p /Library/Keychains/System.keychain /System/Library/Keychains/SystemRootCertificates.keychain > ~/.config/yt-dlp/ca.pem
+echo 'export SSL_CERT_FILE="$HOME/.config/yt-dlp/ca.pem"' >> ~/.zshrc
+```
+
+Если IT заменит корпоративный сертификат, на macOS повторите третью команду.
+
 ## Ограничения
 
 - Видео с DRM (Widevine, PlayReady) не скачивается.

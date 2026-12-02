@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dreamcatcher — PDF & video grabber
 // @namespace    dreamcatcher
-// @version      2.0.3
+// @version      2.0.4
 // @description  Находит и скачивает PDF, видео, аудио и субтитры, когда на сайте нет кнопки «Скачать». HLS — прямо в браузере, PDF — даже из отрисованных страниц. Alt+Shift+D.
 // @homepageURL  https://github.com/terradesignita/dreamcatcher
 // @updateURL    https://raw.githubusercontent.com/terradesignita/dreamcatcher/main/dreamcatcher.user.js
@@ -469,7 +469,7 @@
   function copyCommand(url, page, title) {
     GM_setClipboard(command(url, page, title));
     setStatus(/^(voice|dub)$/.test(ui.mode.value)
-      ? 'Команда скопирована. Вставьте в PowerShell / Терминал. Нужны Node.js 22+, yt-dlp и ffmpeg.'
+      ? 'Команда скопирована — вставьте в PowerShell / Терминал. Яндекс переводит только с английского, китайского, корейского, арабского, французского, итальянского, испанского, немецкого и японского (казахский — нет).'
       : 'Команда скопирована — вставьте в PowerShell / Терминал.');
   }
 

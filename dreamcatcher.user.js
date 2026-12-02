@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dreamcatcher — PDF & video grabber
 // @namespace    dreamcatcher
-// @version      2.0.1
+// @version      2.0.2
 // @description  Находит и скачивает PDF, видео, аудио и субтитры, когда на сайте нет кнопки «Скачать». HLS — прямо в браузере, PDF — даже из отрисованных страниц. Alt+Shift+D.
 // @homepageURL  https://github.com/terradesignita/dreamcatcher
 // @updateURL    https://raw.githubusercontent.com/terradesignita/dreamcatcher/main/dreamcatcher.user.js
@@ -421,11 +421,14 @@
     const dir = it => { try { const u = new URL(it.url); return `${it.kind}|${u.origin}${u.pathname.replace(/[^/]*$/, '')}`; } catch { return it.url; } };
     const sizes = {};
     for (const it of items) if (it.time > 1) sizes[dir(it)] = (sizes[dir(it)] || 0) + 1;
-    // Плеер грузит главный плейлист первым, затем дочерние (качества, звук, субтитры) из той же папки —
-    // показываем только главный. ponytail: эвристика по времени; два разных потока в одной папке слипнутся.
-    const firstHls = {};
-    for (const it of items) if (it.kind === 'hls' && it.time > 1 && !(firstHls[dir(it)]?.time <= it.time)) firstHls[dir(it)] = it;
-    const keep = items.filter(it => it.kind === 'hls' ? it.time <= 1 || firstHls[dir(it)] === it
+    // Плеер грузит главный плейлист первым, затем дочерние (качества, звук, субтитры) из той же папки
+    // или её подпапок — показываем только главный. ponytail: эвристика по времени и пути;
+    // два разных потока из одной папки слипнутся.
+    const masters = [];
+    for (const it of items.filter(i => i.kind === 'hls' && i.time > 1).sort((a, b) => a.time - b.time)) {
+      if (!masters.some(m => dir(it).startsWith(dir(m)))) masters.push(it);
+    }
+    const keep = items.filter(it => it.kind === 'hls' ? it.time <= 1 || masters.includes(it)
       : it.time <= 1 || it.kind === 'pdf' || it.kind === 'dash' || sizes[dir(it)] <= 3);
     return {items:keep.sort((a, b) => b.time - a.time), drm, blobs};
   }

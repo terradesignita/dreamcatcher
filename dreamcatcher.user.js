@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dreamcatcher — PDF & video grabber
 // @namespace    dreamcatcher
-// @version      2.0.0
+// @version      2.0.1
 // @description  Находит и скачивает PDF, видео, аудио и субтитры, когда на сайте нет кнопки «Скачать». HLS — прямо в браузере, PDF — даже из отрисованных страниц. Alt+Shift+D.
 // @homepageURL  https://github.com/terradesignita/dreamcatcher
 // @updateURL    https://raw.githubusercontent.com/terradesignita/dreamcatcher/main/dreamcatcher.user.js
@@ -431,8 +431,11 @@
   }
 
   // ---- Команды для терминала (yt-dlp, vot-cli, ffmpeg) ----
-  // Двойные кавычки работают в zsh/bash и PowerShell; опасные символы ($ ` " !) кодируем в URL.
-  const q = s => `"${String(s).replace(/[$`"!]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}"`;
+  // Адреса задаёт страница, поэтому в команду попадают только безопасные символы URL, остальное —
+  // %XX (\, $, `, ", !, «умные» кавычки PowerShell…). Двойные кавычки работают в zsh/bash и PowerShell.
+  const q = s => `"${String(s).replace(/[^A-Za-z0-9\-._~:/?#[\]@&'()*+,;=%]/g, c =>
+    [...new TextEncoder().encode(c)].map(b => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join(''))}"`;
+  const shellName = s => String(s).replace(/[^\p{L}\p{N} ._()-]/gu, '_'); // имя файла: только буквы, цифры и . _ ( ) -
 
   function command(url, page, title) {
     const h = ui.quality.value;
@@ -446,12 +449,12 @@
       case 'dub': {
         const id = 'dc_' + Date.now().toString(36);
         return [
-          `${y} -f ${q(fmt)} --remux-video mkv -o ${q(`Downloads/${id}.%(ext)s`)} -- ${q(url)}`,
+          `${y} -f "${fmt}" --remux-video mkv -o "Downloads/${id}.%(ext)s" -- ${q(url)}`,
           vot(`--outfile=${id}_ru `),
-          `ffmpeg -i ${q(`Downloads/${id}.mkv`)} -i ${q(`Downloads/${id}_ru.mp3`)} -filter_complex "[0:a]volume=0.25[o];[o][1:a]amix=inputs=2:duration=first:normalize=0[a]" -map 0:v -map "[a]" -c:v copy -c:a aac ${q('Downloads/' + safeName(`${title} (перевод)`, 'mkv'))}`,
+          `ffmpeg -i "Downloads/${id}.mkv" -i "Downloads/${id}_ru.mp3" -filter_complex "[0:a]volume=0.25[o];[o][1:a]amix=inputs=2:duration=first:normalize=0[a]" -map 0:v -map "[a]" -c:v copy -c:a aac "Downloads/${shellName(safeName(`${title} (перевод)`, 'mkv'))}"`,
         ].join('; ');
       }
-      default: return `${y} -f ${q(fmt)} --merge-output-format mkv -P Downloads -- ${q(url)}`;
+      default: return `${y} -f "${fmt}" --merge-output-format mkv -P Downloads -- ${q(url)}`;
     }
   }
 
